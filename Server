@@ -1,0 +1,43 @@
+#data server 
+import socket
+import datetime
+from threading import Thread
+
+BUFSIZE = 1024
+PORT = 5555
+
+
+def handle_client(sock, data, addr):
+    """Fonction appelée dans un thread pour chaque client"""
+    name = data.decode('utf-8', errors='replace').strip()
+    print(f"Connexion de {name!r} depuis {addr}")
+
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S\n")
+    sock.sendto(now.encode('utf-8'), addr)
+
+
+def main():
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    try:
+        sock.bind(('0.0.0.0', PORT))
+        print(f"Serveur UDP démarré sur port {PORT}...")
+
+        while True:
+            data, addr = sock.recvfrom(BUFSIZE)
+            # On lance un thread par client (même si UDP est sans connexion)
+            t = Thread(target=handle_client, args=(sock, data, addr))
+            t.start()
+            # Pas de t.join() ici → on laisse les threads s'exécuter en parallèle
+
+    except KeyboardInterrupt:
+        print("\nArrêt du serveur...")
+    except Exception as e:
+        print(f"Erreur serveur : {e}")
+    finally:
+        sock.close()
+        print("Socket fermé.")
+
+
+if __name__ == '__main__':
+    main()
